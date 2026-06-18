@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Medique UTI Report — Walkthrough</title>
+<style>
+  /* ============================================================
+     MEDIQUE UTI REPORT — SCROLLYTELLING PROTOTYPE
+     Self-contained: HTML + CSS + vanilla JS, no dependencies.
+     The report image is pinned; captions scroll past and each one
+     fades in its spotlight scene (IntersectionObserver).
+     To use on Wix: upload the PNGs to Wix media and replace the
+     `img:` URLs in the SCENES array near the bottom of this file.
+     ============================================================ */
+  :root{
+    --green:#1C4847; --green-deep:#0c1b19; --green-2:#13302d;
+    --gold:#F4CD85; --gold-ink:#d8b25a; --cream:#F2ECDD; --rust:#d32f2f;
+    --muted:rgba(242,236,221,.55);
+    --serif:Georgia,'Times New Roman',serif;
+    --sans:'Trebuchet MS',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;scroll-snap-type:y mandatory;}
+  body{
+    font-family:var(--sans); color:var(--cream); line-height:1.55;
+    background:#1C4847;
+  }
+  /* scroll progress bar */
+  #progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:50;
+    background:linear-gradient(90deg,var(--gold),var(--gold-ink));transition:width .1s linear;}
+
+  /* ---------- HERO ---------- */
+  .hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;
+    align-items:center;text-align:center;padding:6vh 8vw;position:relative;}
+  .hero .logo{color:var(--gold);font-family:var(--serif);font-size:clamp(20px,3vw,30px);
+    letter-spacing:.22em;font-weight:bold;margin-bottom:2.2rem;}
+  .hero .logo span{display:inline-block;}
+  .hero h1{font-family:var(--serif);font-weight:bold;color:#fff;
+    font-size:clamp(34px,6vw,72px);line-height:1.05;max-width:14ch;}
+  .hero h1 em{color:var(--gold);font-style:normal;}
+  .hero p{margin-top:1.6rem;font-size:clamp(15px,1.6vw,20px);color:var(--cream);
+    max-width:46ch;}
+  .cue{position:absolute;bottom:4vh;left:50%;transform:translateX(-50%);
+    color:var(--muted);font-size:13px;letter-spacing:.15em;text-transform:uppercase;
+    display:flex;flex-direction:column;align-items:center;gap:.5rem;}
+  .cue .arrow{width:22px;height:22px;border-right:2px solid var(--gold);
+    border-bottom:2px solid var(--gold);transform:rotate(45deg);animation:bob 1.6s infinite;}
+  @keyframes bob{0%,100%{transform:rotate(45deg) translate(0,0);opacity:.5;}
+    50%{transform:rotate(45deg) translate(4px,4px);opacity:1;}}
+
+  /* ---------- SCROLLY ---------- */
+  .scrolly{display:grid;grid-template-columns:46% 54%;gap:0;
+    max-width:1300px;margin:0 auto;padding:0 4vw;}
+  /* pinned graphic */
+  .graphic{position:sticky;top:0;height:100vh;display:flex;align-items:center;
+    justify-content:center;}
+  .frame{position:relative;height:84vh;aspect-ratio:1530/1980;
+    border:1px solid rgba(244,205,133,.22);border-radius:10px;overflow:hidden;
+    box-shadow:0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.3);
+    background:#0e1f1d;}
+  .frame::after{content:"";position:absolute;inset:0;pointer-events:none;
+    box-shadow:inset 0 0 90px rgba(0,0,0,.35);border-radius:10px;}
+  .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+    opacity:0;transition:opacity .55s ease;}
+  .scene.on{opacity:1;}
+
+  /* scrolling caption steps */
+  .steps{padding:0 0 0 6%;}
+  .step{min-height:100vh;display:flex;align-items:center;scroll-snap-align:center;scroll-snap-stop:always;}
+  .step:first-child{min-height:100vh;}
+  .step:last-child{min-height:100vh;}
+  .card{max-width:42ch;opacity:.32;transform:translateY(14px);
+    transition:opacity .5s ease, transform .5s ease;}
+  .card.on{opacity:1;transform:none;}
+  .num{display:inline-flex;align-items:center;justify-content:center;
+    width:30px;height:30px;border-radius:50%;background:var(--green);
+    border:1px solid rgba(244,205,133,.5);color:var(--gold);font-weight:bold;
+    font-size:13px;margin-bottom:1rem;}
+  .kicker{color:var(--gold);text-transform:uppercase;letter-spacing:.16em;
+    font-size:12.5px;font-weight:bold;margin-bottom:.5rem;}
+  .card h2{font-family:var(--serif);color:#fff;font-size:clamp(24px,2.6vw,38px);
+    line-height:1.1;margin-bottom:.7rem;}
+  .card p{font-size:clamp(15px,1.4vw,18px);color:var(--cream);}
+
+  /* ---------- OUTRO ---------- */
+  .outro{min-height:100vh;display:flex;flex-direction:column;justify-content:center;
+    align-items:center;text-align:center;padding:10vh 8vw;}
+  .outro .kicker{margin-bottom:1rem;}
+  .outro h2{font-family:var(--serif);color:#fff;font-size:clamp(30px,5vw,60px);
+    line-height:1.06;max-width:16ch;}
+  .outro h2 em{color:var(--gold);font-style:normal;}
+  .outro p{margin-top:1.4rem;max-width:50ch;font-size:clamp(15px,1.6vw,20px);}
+  .btn{display:inline-block;margin-top:2.4rem;background:var(--gold);color:var(--green-deep);
+    font-weight:bold;text-decoration:none;padding:.85rem 1.8rem;border-radius:6px;
+    letter-spacing:.02em;}
+  .footnote{margin-top:3rem;color:var(--muted);font-size:12.5px;letter-spacing:.04em;}
+
+  /* ---------- MOBILE ---------- */
+  @media (max-width:820px){
+    html{scroll-snap-type:none;}
+    .scrolly{grid-template-columns:1fr;padding:0;}
+    .graphic{top:0;height:48vh;background:linear-gradient(180deg,rgba(10,26,24,.0),rgba(10,26,24,.65));
+      z-index:5;}
+    .frame{height:44vh;}
+    .steps{padding:0 7vw;}
+    .step{min-height:62vh;}
+    .card{opacity:1;transform:none;background:rgba(10,26,24,.35);padding:1.2rem 1.3rem;
+      border-radius:10px;border:1px solid rgba(244,205,133,.14);}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto;} .scene,.card{transition:none;}
+  }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<main class="scrolly">
+  <div class="graphic">
+    <div class="frame" id="frame"><!-- scene images injected by JS --></div>
+  </div>
+  <div class="steps" id="steps"><!-- caption steps injected by JS --></div>
+</main>
+
+<script>
+/* ---- EDIT HERE: scene images + captions (replace img with Wix media URLs) ---- */
+const SCENES = [
+  {img:"00-overview.png",        num:"",  kicker:"A 60-second read", title:"The Medique UTI Report",         body:"Every result and recommendation on a single page. Here is how a clinician reads it, top to bottom."},
+  {img:"01-header.png",          num:"1", kicker:"Who ran it",       title:"Lab identity, up front",          body:"Name, address, CLIA and CAP numbers, and a named laboratory director. Credibility before the first result."},
+  {img:"02-panel.png",           num:"2", kicker:"The order",        title:"One comprehensive panel",         body:"A single molecular UTI panel that covers the full uropathogen and resistance picture."},
+  {img:"03-patient.png",         num:"3", kicker:"The patient",      title:"Identity at a glance",            body:"Demographics, clearly labeled and easy to verify in a second."},
+  {img:"04-provider.png",        num:"4", kicker:"The order source", title:"Provider and facility",           body:"Ordering clinician, NPI, and contact details, ready for fast follow-up."},
+  {img:"05-results.png",         num:"5", kicker:"The headline",     title:"What was found",                  body:"Detected pathogens and resistance genes are flagged in red, so the findings that matter jump out first."},
+  {img:"06-mediq.png",           num:"6", kicker:"The triage number",title:"The MED-IQ score",                body:"One score for pathogen burden, resistance, and treatment difficulty, with the breakdown beside it."},
+  {img:"07-treatment.png",       num:"7", kicker:"The answer",       title:"Guidance, not just data",         body:"First-line regimens organized by scenario: simple cystitis, complicated UTI, pregnancy, and urologic procedures."},
+  {img:"08-footer.png",          num:"8", kicker:"Traceability",     title:"Signed and accountable",          body:"The performing lab, CLIA and CAP, accession number, and page count appear on every page."},
+  {img:"09-susceptibility.png",  num:"9", kicker:"Drug by drug",     title:"The susceptibility profile",      body:"For each antibiotic: works (green), resistant (red), or inferred from the local antibiogram. The complete picture."},
+  {img:"10-pathogen-assay.png",  num:"10",kicker:"Nothing hidden",   title:"Every organism tested",           body:"The full panel, detected or not. Nothing assumed, nothing left out."},
+  {img:"11-resistance.png",      num:"11",kicker:"Nothing hidden",   title:"Every resistance gene tested",    body:"What was detected, and what it means for treatment."},
+  {img:"12-disclaimers.png",     num:"12",kicker:"In the open",      title:"Methodology and basis",           body:"How the MED-IQ score and the antibiogram-based calls are derived, spelled out for the clinician."},
+];
+
+const frame = document.getElementById('frame');
+const steps = document.getElementById('steps');
+
+// build image stack + caption steps from SCENES
+SCENES.forEach((s,i)=>{
+  const img=document.createElement('img');
+  img.className='scene'+(i===0?' on':''); img.src=s.img; img.alt=s.title;
+  img.loading = i<2 ? 'eager' : 'lazy'; img.dataset.i=i;
+  frame.appendChild(img);
+
+  const step=document.createElement('section');
+  step.className='step'; step.dataset.i=i;
+  step.innerHTML=`<div class="card${i===0?' on':''}">
+      ${s.num?`<div class="num">${s.num}</div>`:''}
+      <div class="kicker">${s.kicker}</div>
+      <h2>${s.title}</h2>
+      <p>${s.body}</p>
+    </div>`;
+  steps.appendChild(step);
+});
+
+const scenes = [...frame.querySelectorAll('.scene')];
+const cards  = [...steps.querySelectorAll('.card')];
+let current = 0;
+function setActive(i){
+  if(i===current) return;
+  current=i;
+  scenes.forEach((el,k)=>el.classList.toggle('on',k===i));
+  cards.forEach((el,k)=>el.classList.toggle('on',k===i));
+}
+
+// activate a step when it crosses the vertical center of the viewport
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{ if(e.isIntersecting) setActive(+e.target.dataset.i); });
+}, {rootMargin:'-48% 0px -48% 0px', threshold:0});
+steps.querySelectorAll('.step').forEach(s=>io.observe(s));
+
+// scroll progress bar
+const bar=document.getElementById('progress');
+addEventListener('scroll',()=>{
+  const h=document.documentElement;
+  bar.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';
+},{passive:true});
+
+// preload remaining images so cross-fades are instant
+addEventListener('load',()=>SCENES.forEach(s=>{const i=new Image();i.src=s.img;}));
+</script>
+</body>
+</html>
